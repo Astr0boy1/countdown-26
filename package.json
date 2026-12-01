@@ -2,6 +2,7 @@
   "name": "countdown",
   "private": true,
   "type": "module",
+  "author": "Filipe Alves",
   "workspaces": [
     "packages/*",
     "sketches/*"
