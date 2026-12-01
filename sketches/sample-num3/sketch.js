@@ -5,11 +5,11 @@ const {renderer, input, math, run, finish} = createEngine ();
 const {ctx, canvas} = renderer;
 
 function draw () {
-  const numberOfLines = 50;
-  for (let i = 0; i < numberOfLines; i++) {
-
+  const numberOfcercles = 15;
+  for (let i = 0; i < numberOfcercles; i++) {
+    
     ctx.beginPath ();
-    ctx.arc (100, 100, 50, 0, 2 * Math.PI);
+    ctx.arc (100, 100 * i, 50, 0, 2 * Math.PI);
     ctx.fillStyle = 'blue';
     ctx.fill ();
   }
