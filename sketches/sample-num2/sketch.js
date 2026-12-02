@@ -34,31 +34,16 @@ function getFullColor (value) {
 }
 
 function draw () {
-  // const numberOfcercles = 110;
-  // for (let i = 0; i < numberOfcercles; i++) {
-  //   var PosX = 700;
-  //   var PosY = 400;
-  //   var X = 15;
-  //   var Y = 0;
-  //   ctx.beginPath ();
-  //   ctx.arc (PosX + X * i, PosY + Y * i, 200, 0, 2 * Math.PI);
-  //   // incrementation de 4 par 4 pour changer la hue
-  //   ctx.fillStyle = 'hsl(' + 16 + i * 0.6 + ', 100%, 50%)';
-  //   ctx.fill ();
-  // }
-
   const points = [
-    {x: 1000, y: 800},
-    {x: 1300, y: 500},
-    {x: 1700, y: 800},
-    {x: 1000, y: 1400},
+    {x: window.innerWidth + 400, y: window.innerHeight + 450},
+    {x: window.innerWidth - 300, y: window.innerHeight + 450},
   ];
 
   const bezierCurve = {
-    p0: {x: 1000, y: 1000},
-    c0: {x: 1300, y: 500},
-    c1: {x: 1700, y: 800},
-    p1: {x: 1000, y: 1400},
+    p0: {x: window.innerWidth - 300, y: window.innerHeight + 450},
+    c0: {x: window.innerWidth + 700, y: window.innerHeight + 50},
+    c1: {x: window.innerWidth + 150, y: window.innerHeight - 850},
+    p1: {x: window.innerWidth - 350, y: window.innerHeight - 250},
   };
 
   const numBezierPoints = 100;
@@ -91,8 +76,6 @@ function draw () {
   ctx.fill ();
 }
 
-function calculPoints () {}
-
 function bezier () {
   ctx.beginPath ();
   ctx.lineCap = 'round';
@@ -123,7 +106,5 @@ function bezier () {
   ctx.fillStyle = 'rgb(255,0,0)';
   ctx.fill ();
 }
-
-function MouseDrag () {}
 
 run (draw);

@@ -147,3 +147,10 @@ iframe {
 .title {
   margin-bottom: 1rem;
 }
+
+img {
+  position: absolute;
+  width: 80px;
+  cursor: grab;
+  user-select: none;
+}
