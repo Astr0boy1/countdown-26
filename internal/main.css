@@ -149,8 +149,6 @@ iframe {
 }
 
 img {
-  position: absolute;
-  width: 80px;
-  cursor: grab;
-  user-select: none;
+  position: center;
+  width: 200px;
 }

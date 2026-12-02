@@ -1,0 +1,10 @@
+<svg width="62" height="98" viewBox="0 0 62 98" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="Subtract" d="M31 0C48.1208 0 62 13.8792 62 31V98C62 80.8792 48.1208 67 31 67C13.8792 67 0 80.8792 0 98V31C0 13.8792 13.8792 0 31 0Z" fill="url(#paint0_linear_26_256)"/>
+<defs>
+<linearGradient id="paint0_linear_26_256" x1="31" y1="0" x2="31" y2="194" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFF700"/>
+<stop offset="0.509615" stop-color="#FF7900"/>
+<stop offset="1" stop-color="#FF0000"/>
+</linearGradient>
+</defs>
+</svg>
