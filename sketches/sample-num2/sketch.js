@@ -9,15 +9,15 @@ import {
 const {renderer, input, math, run, finish} = createEngine ();
 const {ctx, canvas} = renderer;
 
-let currentPos = 0;
+let current = null,
+  offsetX = window.innerWidth + 400,
+  offsetY = window.innerHeight + 450;
 
 function getFullColor (value) {
   var fromH = 200;
   var toH = 200;
-
   var fromS = 10;
   var toS = 50;
-
   var fromL = 20;
   var toL = 50;
 
@@ -34,6 +34,24 @@ function getFullColor (value) {
 }
 
 function draw () {
+  //gris au debut
+  ctx.beginPath ();
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 400;
+  ctx.strokeStyle = 'rgb(242, 244, 245)';
+  ctx.moveTo (window.innerWidth - 350, window.innerHeight - 250);
+  ctx.bezierCurveTo (
+    window.innerWidth + 150,
+    window.innerHeight - 850,
+    window.innerWidth + 700,
+    window.innerHeight + 50,
+    window.innerWidth - 300,
+    window.innerHeight + 450
+  );
+  ctx.moveTo (window.innerWidth - 300, window.innerHeight + 450);
+  ctx.lineTo (window.innerWidth + 400, window.innerHeight + 450);
+  ctx.stroke ();
+
   const points = [
     {x: window.innerWidth + 400, y: window.innerHeight + 450},
     {x: window.innerWidth - 300, y: window.innerHeight + 450},
@@ -49,6 +67,7 @@ function draw () {
   const numBezierPoints = 100;
   for (let i = 0; i < numBezierPoints; i++) {
     const t = i / numBezierPoints;
+    //t est calculé entre 0 et 1 pour le debut et la fin
     const point = cubicPoint (bezierCurve, t);
     points.push (point);
   }
@@ -63,48 +82,36 @@ function draw () {
     ctx.beginPath ();
     ctx.arc (pos.x, pos.y, 200, 0, 2 * Math.PI);
     // incrementation de 4 par 4 pour changer la hue
-    ctx.fillStyle = 'hsl(' + 16 + i * 0.6 + ', 100%, 50%)';
+    ctx.fillStyle = 'hsl(' + 0 + i * 0.75 + ', 100%, 50%)';
     ctx.fill ();
   }
+  update ();
+}
 
-  currentPos += 3;
-
-  const circlePoint = pointAtDistance (points, distances, currentPos);
+function update (Point) {
+  const circlePoint = pointAtDistance (points, distances, current);
   ctx.beginPath ();
   ctx.arc (circlePoint.x, circlePoint.y, 200, 0, 2 * Math.PI);
   ctx.fillStyle = 'rgb(255,0,0)';
   ctx.fill ();
+
+  document.addEventListener ('mousedown', e => {
+    if (!circlePoint.movable) return;
+    current = circlePoint;
+    offsetX = e.clientX - circlePoint.x;
+    offsetY = e.clientY - circlePoint.y;
+  });
 }
 
-function bezier () {
-  ctx.beginPath ();
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 300;
-  ctx.strokeStyle = 'rgb(242, 244, 245)';
-  ctx.moveTo (window.innerWidth - 350, window.innerHeight - 250);
-  ctx.bezierCurveTo (
-    window.innerWidth + 150,
-    window.innerHeight - 850,
-    window.innerWidth + 700,
-    window.innerHeight + 50,
-    window.innerWidth - 300,
-    window.innerHeight + 450
-  );
-  ctx.moveTo (window.innerWidth - 300, window.innerHeight + 450);
-  ctx.lineTo (window.innerWidth + 400, window.innerHeight + 450);
-  ctx.stroke ();
+document.addEventListener ('mousemove', e => {
+  if (!current) return;
+  current.x = e.clientX - offsetX;
+  current.y = e.clientY - offsetY;
+  update (current);
+});
 
-  //red ball
-  ctx.beginPath ();
-  ctx.arc (
-    window.innerWidth - 350,
-    window.innerHeight - 250,
-    150,
-    0,
-    2 * Math.PI
-  );
-  ctx.fillStyle = 'rgb(255,0,0)';
-  ctx.fill ();
-}
+document.addEventListener ('mouseup', () => {
+  current = null;
+});
 
 run (draw);

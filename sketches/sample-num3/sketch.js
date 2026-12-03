@@ -7,10 +7,8 @@ const {ctx, canvas} = renderer;
 function getFullColor (value) {
   var fromH = 200;
   var toH = 200;
-
   var fromS = 10;
   var toS = 50;
-
   var fromL = 20;
   var toL = 50;
 
