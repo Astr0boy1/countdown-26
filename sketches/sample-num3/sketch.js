@@ -5,16 +5,22 @@ const {renderer, run, finish} = createEngine ();
 const {ctx, canvas} = renderer;
 const pointRadius = 200;
 const circleRadius = 200;
+const curveAnimationDuration = 1.8;
+
 const circles = Array.from ({length: 3}, (_, i) => ({
-  x: circleRadius + Math.random () * Math.max (canvas.width - circleRadius * 2, 0),
-  y: circleRadius + Math.random () * Math.max (canvas.height - circleRadius * 2, 0),
-  color: 'hsl(' + i * 120 + ', 100%, 50%)',
+  x: circleRadius +
+    Math.random () * Math.max (canvas.width - circleRadius * 2, 0),
+  y: circleRadius +
+    Math.random () * Math.max (canvas.height - circleRadius * 2, 0),
   targetIndex: null,
 }));
+
+let draggableCircleColor = 'hsl(200, 100%, 50%)';
 let dropTargets = [];
 let draggingCircle = null;
 let dragOffsetX = 0;
 let dragOffsetY = 0;
+let curveAnimationProgress = 0;
 
 function getFullColor (value) {
   var fromH = 200;
@@ -36,17 +42,19 @@ function getFullColor (value) {
     .replace (/L/, lightness);
 }
 
-function drawBezierCurve (curve, startHue) {
+function drawBezierCurve (curve, startHue, progress) {
+  if (progress <= 0) return;
   const samplesPerCurve = 100;
+  const samplesToDraw = progress * samplesPerCurve;
   let previous = cubicPoint (curve, 0);
 
-  for (let i = 1; i <= samplesPerCurve; i++) {
-    const current = cubicPoint (curve, i / samplesPerCurve);
+  for (let i = 1; i <= Math.ceil (samplesToDraw); i++) {
+    const t = Math.min (i, samplesToDraw) / samplesPerCurve;
+    const current = cubicPoint (curve, t);
     ctx.beginPath ();
     ctx.moveTo (previous.x, previous.y);
     ctx.lineTo (current.x, current.y);
-    ctx.strokeStyle =
-      'hsl(' + (startHue + i * 80 / samplesPerCurve) + ', 100%, 50%)';
+    ctx.strokeStyle = 'hsl(' + (startHue + t * 80) + ', 100%, 50%)';
     ctx.stroke ();
     previous = current;
   }
@@ -59,12 +67,14 @@ function drawPoint (point) {
   ctx.fill ();
 }
 
-function draw () {
+function draw (deltaTime) {
+  ctx.clearRect (0, 0, canvas.width, canvas.height);
+
   const sharedPoint = {x: window.innerWidth, y: window.innerHeight};
   const bezierCurve1 = {
     p0: {x: window.innerWidth - 450, y: window.innerHeight - 400},
-    c0: {x: window.innerWidth +50, y: window.innerHeight - 750},
-    c1: {x: window.innerWidth +600, y: window.innerHeight - 350},
+    c0: {x: window.innerWidth + 50, y: window.innerHeight - 750},
+    c1: {x: window.innerWidth + 600, y: window.innerHeight - 350},
     p1: sharedPoint,
   };
   const bezierCurve2 = {
@@ -74,23 +84,34 @@ function draw () {
     p1: {x: window.innerWidth - 510, y: window.innerHeight + 460},
   };
 
-  ctx.lineWidth = 400;
-  ctx.lineCap = 'round';
-  drawBezierCurve (bezierCurve1, 0);
-  drawBezierCurve (bezierCurve2, 180);
-
+  dropTargets = [bezierCurve1.p0, sharedPoint, bezierCurve2.p1];
   drawPoint (bezierCurve1.p0);
   drawPoint (sharedPoint);
   drawPoint (bezierCurve2.p1);
 
-  dropTargets = [bezierCurve1.p0, sharedPoint, bezierCurve2.p1];
   for (const circle of circles) {
     ctx.beginPath ();
     ctx.arc (circle.x, circle.y, circleRadius, 0, 2 * Math.PI);
-    ctx.fillStyle = circle.targetIndex === null
-      ? circle.color
-      : 'rgb(255, 0, 0)';
+    ctx.fillStyle = draggableCircleColor;
     ctx.fill ();
+  }
+
+  const allTargetsFilled = dropTargets.every ((_, i) =>
+    circles.some (circle => circle.targetIndex === i)
+  );
+  if (allTargetsFilled) {
+    curveAnimationProgress = Math.min (
+      1,
+      curveAnimationProgress + deltaTime / curveAnimationDuration
+    );
+    ctx.lineWidth = 400;
+    ctx.lineCap = 'round';
+    const firstCurveProgress = Math.min (curveAnimationProgress * 2, 1);
+    const secondCurveProgress = Math.max (curveAnimationProgress * 2 - 1, 0);
+    drawBezierCurve (bezierCurve1, 0, firstCurveProgress);
+    drawBezierCurve (bezierCurve2, 180, secondCurveProgress);
+  } else {
+    curveAnimationProgress = 0;
   }
 }
 
@@ -104,10 +125,13 @@ function getCanvasPosition (event) {
 
 document.addEventListener ('mousedown', event => {
   const mouse = getCanvasPosition (event);
-  draggingCircle = circles.find (
-    circle =>
-      Math.hypot (mouse.x - circle.x, mouse.y - circle.y) <= circleRadius
-  ) || null;
+  draggingCircle =
+    [...circles]
+      .reverse ()
+      .find (
+        circle =>
+          Math.hypot (mouse.x - circle.x, mouse.y - circle.y) <= circleRadius
+      ) || null;
   if (!draggingCircle) return;
   if (draggingCircle.targetIndex !== null) draggingCircle.targetIndex = null;
   dragOffsetX = mouse.x - draggingCircle.x;
@@ -126,8 +150,7 @@ document.addEventListener ('mouseup', () => {
   const targetIndex = dropTargets.findIndex (
     (point, i) =>
       !circles.some (
-        circle =>
-          circle !== draggingCircle && circle.targetIndex === i
+        circle => circle !== draggingCircle && circle.targetIndex === i
       ) &&
       Math.hypot (draggingCircle.x - point.x, draggingCircle.y - point.y) <=
         pointRadius
