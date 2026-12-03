@@ -70,8 +70,9 @@ function getOffscreenStart (target, centerX, centerY, width, height) {
 function getEllipseTargets (width, height) {
   const centerX = width / 2;
   const centerY = height / 2;
-  const radiusX = Math.min (width * 0.18, height * 0.2025);
-  const radiusY = Math.min (height * 0.2925, width * 0.315);
+  // taille du zero 
+  const radiusX = Math.min (width * 0.25, height * 0.20);
+  const radiusY = Math.min (height * 0.3, width * 0.3);
   const sampleCount = 2048;
   const samples = [];
   const distances = [0];
@@ -179,7 +180,7 @@ function draw (deltaTime) {
 
     ctx.beginPath ();
     ctx.arc (x, y, circleRadius, 0, Math.PI * 2);
-    ctx.fillStyle = 'hsl(' + 8 + (circleCount + i * 0.95) + ', 100%, 50%)';
+    ctx.fillStyle = 'hsl(' + 20 + (circleCount + i * 0.95) + ', 100%, 50%)';
     ctx.fill ();
   }
 }

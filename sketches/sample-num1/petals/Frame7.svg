@@ -1,9 +1,9 @@
-<svg width="234" height="370" viewBox="0 0 234 370" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path id="Subtract" d="M116.883 369.5C52.3304 369.5 0 317.17 0 252.617L0 0C1.52588e-05 64.5524 52.3304 116.883 116.883 116.883C181.435 116.883 233.766 64.5524 233.766 0L233.766 252.617C233.766 317.17 181.435 369.5 116.883 369.5Z" fill="url(#paint0_linear_38_459)"/>
+<svg width="234" height="486" viewBox="0 0 234 486" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect id="Rectangle 12" x="1.52588e-05" width="233.765" height="486" rx="116.883" fill="url(#paint0_linear_38_461)"/>
 <defs>
-<linearGradient id="paint0_linear_38_459" x1="116.883" y1="-367.615" x2="116.883" y2="369.5" gradientUnits="userSpaceOnUse">
+<linearGradient id="paint0_linear_38_461" x1="116.383" y1="-245.5" x2="116.383" y2="486" gradientUnits="userSpaceOnUse">
 <stop stop-color="#FFF700"/>
-<stop offset="0.509615" stop-color="#FF7700"/>
+<stop offset="0.5" stop-color="#FF7B00"/>
 <stop offset="1" stop-color="#FF0000"/>
 </linearGradient>
 </defs>

@@ -8,29 +8,31 @@ canvas.style.zIndex = '1';
 canvas.style.pointerEvents = 'none';
 
 const files = [
-  'Frame1.svg',
   'Frame2.svg',
-  'Frame3.svg',
-  'Frame4.svg',
-  'Frame5.svg',
-  'Frame6.svg',
   'Frame7.svg',
+  'Frame4.svg',
   'Frame8.svg',
+  'Frame3.svg',
+  'Frame6.svg',
+  'Frame5.svg',
+  'Frame1.svg',
+  'Center.svg',
 ];
 
-const GRAVITY = 0.15;
+const GRAVITY = 0.2;
 let falling = [];
 let current = null, offsetX = 0, offsetY = 0;
 
 const positions = [
-  {x: 686, y: 190}, // haut droite
-  {x: 653, y: 117, movable: false}, // haut
-  {x: 472, y: 193}, // haut gauche
-  {x: 400, y: 370}, // gauche
-  {x: 477, y: 404}, // bas gauche
-  {x: 688, y: 404}, // bas droite
-  {x: 653, y: 487, movable: false}, // bas
-  {x: 770, y: 370}, // droite
+  {x: 635, y: 110, movable: false}, // haut
+  {x: 635, y: 357, movable: false}, // bas
+  {x: 383, y: 357}, // gauche
+  {x: 640, y: 357}, // droite
+  {x: 455, y: 180}, // haut gauche
+  {x: 635, y: 357}, // bas droite
+  {x: 457, y: 357}, // bas gauche
+  {x: 635, y: 177}, // haut droite
+  {x: 635, y: 357, movable: false}, // centre
 ];
 
 files.forEach ((file, i) => {
@@ -45,6 +47,8 @@ files.forEach ((file, i) => {
     x: position.x,
     y: position.y,
     vy: 0,
+    rotation: 0,
+    rotationSpeed: i % 2 === 0 ? 0.4 : -0.4,
     movable: position.movable !== false,
   };
   update (petal);
@@ -52,6 +56,8 @@ files.forEach ((file, i) => {
 
   img.addEventListener ('mousedown', e => {
     if (!petal.movable) return;
+    falling = falling.filter (fallingPetal => fallingPetal !== petal);
+    petal.vy = 0;
     current = petal;
     offsetX = e.clientX - petal.x;
     offsetY = e.clientY - petal.y;
@@ -73,18 +79,15 @@ document.addEventListener ('mouseup', () => {
 function update (petal) {
   petal.element.style.left = petal.x + 'px';
   petal.element.style.top = petal.y + 'px';
+  petal.element.style.transform = `rotate(${petal.rotation}deg)`;
 }
 
 // fait tomber le petal
 function loop () {
-  ctx.beginPath ();
-  ctx.arc (1539, 974, 234, 0, 2 * Math.PI);
-  ctx.fillStyle = 'rgb(255, 255, 255)';
-  ctx.fill ();
-
   for (const petal of falling) {
     petal.vy += GRAVITY;
     petal.y += petal.vy;
+    petal.rotation += petal.rotationSpeed;
     update (petal);
     // sort de l'écran -> sa dégage de la liste
     if (petal.y > window.innerHeight) petal.element.remove ();

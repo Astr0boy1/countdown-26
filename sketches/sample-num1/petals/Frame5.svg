@@ -1,11 +1,10 @@
-<svg width="378" height="380" viewBox="0 0 378 380" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path id="Subtract" d="M35.0286 345.618C-11.0514 300.411 -11.7595 226.408 33.4472 180.328L210.357 -4.06131e-05C165.151 46.0801 165.859 120.083 211.939 165.29C258.019 210.496 332.022 209.788 377.228 163.708L200.318 344.036C155.112 390.116 81.1087 390.825 35.0286 345.618Z" fill="url(#paint0_linear_38_449)"/>
+<svg width="413" height="413" viewBox="0 0 413 413" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect id="Rectangle 12" x="116.883" y="460.536" width="233.765" height="486" rx="116.883" transform="rotate(-135 116.883 460.536)" fill="url(#paint0_linear_38_451)"/>
 <defs>
-<linearGradient id="paint0_linear_38_449" x1="35.0286" y1="345.618" x2="542.64" y2="-178.304" gradientUnits="userSpaceOnUse">
-<stop stop-color="#5EFF01"/>
-<stop offset="0.317308" stop-color="#FFD900"/>
-<stop offset="0.6875" stop-color="#FF7C00"/>
-<stop offset="1" stop-color="#FF0000"/>
+<linearGradient id="paint0_linear_38_451" x1="233.765" y1="460.536" x2="244.138" y2="1194.65" gradientUnits="userSpaceOnUse">
+<stop stop-color="#AE01FF"/>
+<stop offset="0.5" stop-color="#FF0097"/>
+<stop offset="1" stop-color="#FF0A04"/>
 </linearGradient>
 </defs>
 </svg>
