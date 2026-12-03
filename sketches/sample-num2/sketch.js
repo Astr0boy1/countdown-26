@@ -1,4 +1,4 @@
-import {createEngine} from 'countdown-engine';
+import {createEngine, littleStar} from 'countdown-engine';
 import {cubicPoint} from './bezier';
 import {
   computeDistances,
@@ -13,6 +13,9 @@ let points = [];
 let distances = [];
 let currentPos = 0;
 let isDragging = false;
+let starsStarted = false;
+let starsFinished = false;
+let starsElapsed = 0;
 
 function getFullColor (value) {
   var fromH = 200;
@@ -34,7 +37,8 @@ function getFullColor (value) {
     .replace (/L/, lightness);
 }
 
-function draw () {
+function draw (dt) {
+  ctx.clearRect (0, 0, canvas.width, canvas.height);
   //gris au debut
   ctx.beginPath ();
   ctx.lineCap = 'round';
@@ -74,6 +78,7 @@ function draw () {
   }
 
   distances = computeDistances (points);
+  const endDistance = distances[distances.length - 1];
 
   const numPoints = Math.floor (currentPos / 10);
   for (let i = 0; i <= numPoints; i++) {
@@ -91,6 +96,15 @@ function draw () {
   ctx.arc (circlePoint.x, circlePoint.y, 200, 0, 2 * Math.PI);
   ctx.fillStyle = 'rgb(255,0,0)';
   ctx.fill ();
+
+  if (!starsStarted && currentPos >= endDistance - 10) {
+    starsStarted = true;
+  }
+
+  if (starsStarted && !starsFinished) {
+    starsElapsed += dt;
+    starsFinished = !littleStar (ctx, starsElapsed);
+  }
 }
 
 function updateCurrentPos (x, y) {

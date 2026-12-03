@@ -1,4 +1,4 @@
-import {createEngine} from 'countdown-engine';
+import {createEngine, littleStar} from 'countdown-engine';
 
 const {renderer, input, math, run, finish} = createEngine ();
 const {ctx, canvas} = renderer;
@@ -21,7 +21,10 @@ const files = [
 
 const GRAVITY = 0.2;
 let falling = [];
+const movablePetals = [];
 let current = null, offsetX = 0, offsetY = 0;
+let starsElapsed = 0;
+let starsFinished = false;
 
 const positions = [
   {x: 635, y: 110, movable: false}, // haut
@@ -51,6 +54,7 @@ files.forEach ((file, i) => {
     rotationSpeed: i % 2 === 0 ? 0.4 : -0.4,
     movable: position.movable !== false,
   };
+  if (petal.movable) movablePetals.push (petal);
   update (petal);
   document.body.appendChild (img);
 
@@ -83,7 +87,7 @@ function update (petal) {
 }
 
 // fait tomber le petal
-function loop () {
+function loop (dt) {
   for (const petal of falling) {
     petal.vy += GRAVITY;
     petal.y += petal.vy;
@@ -94,6 +98,15 @@ function loop () {
   }
 
   falling = falling.filter (petal => petal.element.isConnected);
+
+  if (
+    !starsFinished &&
+    movablePetals.every (petal => !petal.element.isConnected)
+  ) {
+    starsElapsed += dt;
+    ctx.clearRect (0, 0, canvas.width, canvas.height);
+    starsFinished = !littleStar (ctx, starsElapsed);
+  }
 }
 
 run (loop);
