@@ -3,6 +3,18 @@ import {cubicPoint} from '../sample-num2/bezier';
 
 const {renderer, run, finish} = createEngine ();
 const {ctx, canvas} = renderer;
+const pointRadius = 200;
+const circleRadius = 200;
+const circles = Array.from ({length: 3}, (_, i) => ({
+  x: circleRadius + Math.random () * Math.max (canvas.width - circleRadius * 2, 0),
+  y: circleRadius + Math.random () * Math.max (canvas.height - circleRadius * 2, 0),
+  color: 'hsl(' + i * 120 + ', 100%, 50%)',
+  targetIndex: null,
+}));
+let dropTargets = [];
+let draggingCircle = null;
+let dragOffsetX = 0;
+let dragOffsetY = 0;
 
 function getFullColor (value) {
   var fromH = 200;
@@ -24,58 +36,108 @@ function getFullColor (value) {
     .replace (/L/, lightness);
 }
 
-function draw () {
-  const points = [
-    {x: window.innerWidth - 450, y: window.innerHeight - 400},
-    {x: window.innerWidth, y: window.innerHeight},
-    {x: window.innerWidth + 360, y: window.innerHeight + 460},
-    {x: window.innerWidth - 500, y: window.innerHeight + 450},
-  ];
-  const curvePoints = [];
-  const numBezierPoints = 100;
+function drawBezierCurve (curve, startHue) {
+  const samplesPerCurve = 100;
+  let previous = cubicPoint (curve, 0);
 
-  for (let i = 0; i < points.length - 1; i++) {
-    const start = points[i];
-    const end = points[i + 1];
-    const previous = points[Math.max (i - 1, 0)];
-    const next = points[Math.min (i + 2, points.length - 1)];
-    const bezierCurve = {
-      p0: start,
-      c0: {
-        x: start.x + (end.x - previous.x) / 6,
-        y: start.y + (end.y - previous.y) / 6,
-      },
-      c1: {
-        x: end.x - (next.x - start.x) / 6,
-        y: end.y - (next.y - start.y) / 6,
-      },
-      p1: end,
-    };
-
-    for (let j = 0; j <= numBezierPoints; j++) {
-      if (i > 0 && j === 0) continue;
-      curvePoints.push (cubicPoint (bezierCurve, j / numBezierPoints));
-    }
-  }
-
-  ctx.beginPath ();
-  ctx.moveTo (curvePoints[0].x, curvePoints[0].y);
-  for (let i = 1; i < curvePoints.length; i++) {
-    ctx.lineTo (curvePoints[i].x, curvePoints[i].y);
-
-    // incrementation de 4 par 4 pour changer la hue
-    ctx.fillStyle = 'hsl(' + 4 + i * 1 + ', 100%, 50%)';
-    ctx.lineWidth = 300;
-    ctx.lineCap = 'round';
-  }
-  ctx.stroke ();
-
-  ctx.fillStyle = 'rgb(217, 227, 232)';
-  for (const point of points) {
+  for (let i = 1; i <= samplesPerCurve; i++) {
+    const current = cubicPoint (curve, i / samplesPerCurve);
     ctx.beginPath ();
-    ctx.arc (point.x, point.y, 150, 0, 2 * Math.PI);
+    ctx.moveTo (previous.x, previous.y);
+    ctx.lineTo (current.x, current.y);
+    ctx.strokeStyle =
+      'hsl(' + (startHue + i * 80 / samplesPerCurve) + ', 100%, 50%)';
+    ctx.stroke ();
+    previous = current;
+  }
+}
+
+function drawPoint (point) {
+  ctx.beginPath ();
+  ctx.arc (point.x, point.y, 200, 0, 2 * Math.PI);
+  ctx.fillStyle = 'rgb(234, 242, 246)';
+  ctx.fill ();
+}
+
+function draw () {
+  const sharedPoint = {x: window.innerWidth, y: window.innerHeight};
+  const bezierCurve1 = {
+    p0: {x: window.innerWidth - 450, y: window.innerHeight - 400},
+    c0: {x: window.innerWidth +50, y: window.innerHeight - 750},
+    c1: {x: window.innerWidth +600, y: window.innerHeight - 350},
+    p1: sharedPoint,
+  };
+  const bezierCurve2 = {
+    p0: sharedPoint,
+    c0: {x: window.innerWidth + 802, y: window.innerHeight + 603},
+    c1: {x: window.innerWidth + 53, y: window.innerHeight + 805},
+    p1: {x: window.innerWidth - 510, y: window.innerHeight + 460},
+  };
+
+  ctx.lineWidth = 400;
+  ctx.lineCap = 'round';
+  drawBezierCurve (bezierCurve1, 0);
+  drawBezierCurve (bezierCurve2, 180);
+
+  drawPoint (bezierCurve1.p0);
+  drawPoint (sharedPoint);
+  drawPoint (bezierCurve2.p1);
+
+  dropTargets = [bezierCurve1.p0, sharedPoint, bezierCurve2.p1];
+  for (const circle of circles) {
+    ctx.beginPath ();
+    ctx.arc (circle.x, circle.y, circleRadius, 0, 2 * Math.PI);
+    ctx.fillStyle = circle.targetIndex === null
+      ? circle.color
+      : 'rgb(255, 0, 0)';
     ctx.fill ();
   }
 }
+
+function getCanvasPosition (event) {
+  const rect = canvas.getBoundingClientRect ();
+  return {
+    x: (event.clientX - rect.left) * canvas.width / rect.width,
+    y: (event.clientY - rect.top) * canvas.height / rect.height,
+  };
+}
+
+document.addEventListener ('mousedown', event => {
+  const mouse = getCanvasPosition (event);
+  draggingCircle = circles.find (
+    circle =>
+      Math.hypot (mouse.x - circle.x, mouse.y - circle.y) <= circleRadius
+  ) || null;
+  if (!draggingCircle) return;
+  if (draggingCircle.targetIndex !== null) draggingCircle.targetIndex = null;
+  dragOffsetX = mouse.x - draggingCircle.x;
+  dragOffsetY = mouse.y - draggingCircle.y;
+});
+
+document.addEventListener ('mousemove', event => {
+  if (!draggingCircle) return;
+  const mouse = getCanvasPosition (event);
+  draggingCircle.x = mouse.x - dragOffsetX;
+  draggingCircle.y = mouse.y - dragOffsetY;
+});
+
+document.addEventListener ('mouseup', () => {
+  if (!draggingCircle) return;
+  const targetIndex = dropTargets.findIndex (
+    (point, i) =>
+      !circles.some (
+        circle =>
+          circle !== draggingCircle && circle.targetIndex === i
+      ) &&
+      Math.hypot (draggingCircle.x - point.x, draggingCircle.y - point.y) <=
+        pointRadius
+  );
+  if (targetIndex !== -1) {
+    draggingCircle.x = dropTargets[targetIndex].x;
+    draggingCircle.y = dropTargets[targetIndex].y;
+    draggingCircle.targetIndex = targetIndex;
+  }
+  draggingCircle = null;
+});
 
 run (draw);

@@ -82,7 +82,7 @@ function draw () {
     ctx.beginPath ();
     ctx.arc (pos.x, pos.y, 200, 0, 2 * Math.PI);
     // incrementation de 4 par 4 pour changer la hue
-    ctx.fillStyle = 'hsl(' + 12 + i * 0.75 + ', 100%, 50%)';
+    ctx.fillStyle = 'hsl(' + 16 + i * 0.75 + ', 100%, 50%)';
     ctx.fill ();
   }
 
