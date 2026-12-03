@@ -1,10 +1,9 @@
-<svg width="101" height="101" viewBox="0 0 101 101" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path id="Subtract" d="M90.7593 8.87096C102.981 20.8608 103.169 40.4881 91.1788 52.7096L44.2581 100.537C56.2479 88.3153 56.0601 68.6881 43.8386 56.6982C31.6171 44.7083 11.9899 44.8961 9.53674e-07 57.1177L46.9207 9.2904C58.9106 -2.93112 78.5378 -3.11891 90.7593 8.87096Z" fill="url(#paint0_linear_26_153)"/>
+<svg width="234" height="370" viewBox="0 0 234 370" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="Subtract" d="M116.883 0C181.435 8.65892e-05 233.766 52.3304 233.766 116.883V369.5C233.766 304.948 181.435 252.617 116.883 252.617C52.3304 252.617 1.23699e-05 304.948 0 369.5V116.883C0 52.3304 52.3304 7.87983e-05 116.883 0Z" fill="url(#paint0_linear_38_434)"/>
 <defs>
-<linearGradient id="paint0_linear_26_153" x1="-45.371" y1="145.327" x2="91.129" y2="7.82724" gradientUnits="userSpaceOnUse">
-<stop stop-color="#5EFF01"/>
-<stop offset="0.317308" stop-color="#FFD900"/>
-<stop offset="0.6875" stop-color="#FF7C00"/>
+<linearGradient id="paint0_linear_38_434" x1="116.883" y1="0" x2="116.883" y2="731.459" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFF700"/>
+<stop offset="0.509615" stop-color="#FF7900"/>
 <stop offset="1" stop-color="#FF0000"/>
 </linearGradient>
 </defs>
