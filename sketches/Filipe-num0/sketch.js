@@ -1,4 +1,4 @@
-import {createEngine} from 'countdown-engine';
+import {createEngine, littleStar} from 'countdown-engine';
 
 const {renderer, run, pixelRatio} = createEngine ();
 const {ctx, canvas} = renderer;
@@ -15,6 +15,9 @@ let previousMousePosition = null;
 let geometryWidth = 0;
 let geometryHeight = 0;
 let circleRadius = 0;
+let starsStarted = false;
+let starsFinished = false;
+let starsElapsed = 0;
 
 function getFullColor (value) {
   var fromH = 200;
@@ -182,6 +185,19 @@ function draw (deltaTime) {
     ctx.arc (x, y, circleRadius, 0, Math.PI * 2);
     ctx.fillStyle = 'hsl(' + 20 + (circleCount + i * 0.95) + ', 100%, 50%)';
     ctx.fill ();
+  }
+
+  if (
+    !starsStarted &&
+    visibleCount === circleCount &&
+    circles.every (circle => circle.progress >= 1)
+  ) {
+    starsStarted = true;
+  }
+
+  if (starsStarted && !starsFinished) {
+    starsElapsed += deltaTime;
+    starsFinished = !littleStar (ctx, starsElapsed);
   }
 }
 

@@ -1,11 +1,27 @@
-import {createEngine} from 'countdown-engine';
-import {cubicPoint} from '../sample-num2/bezier';
+import {createEngine, littleStar} from 'countdown-engine';
+import {cubicPoint} from '../Filipe-num2/bezier';
+import blop1Url from '../son_countdown_FIlipe/Blop1.mp4?url';
+import blop2Url from '../son_countdown_FIlipe/Blop2.mp4?url';
+import blop3Url from '../son_countdown_FIlipe/Blop3.mp4?url';
+import zeldaSoundUrl from '../son_countdown_FIlipe/ZeldaSound.mp3?url';
+import starSoundUrl from '../son_countdown_FIlipe/starSound.wav?url';
 
-const {renderer, run, finish} = createEngine ();
+const {renderer, run, finish, audio} = createEngine ();
 const {ctx, canvas} = renderer;
 const pointRadius = 200;
 const circleRadius = 200;
 const curveAnimationDuration = 1.8;
+const zeldaFadeInDuration = 0.35;
+const zeldaFadeOutDuration = 0.5;
+
+const [blop1, blop2, blop3, zeldaSound, starSound] = await Promise.all ([
+  audio.load (blop1Url),
+  audio.load (blop2Url),
+  audio.load (blop3Url),
+  audio.load ({src: zeldaSoundUrl, loop: true}),
+  audio.load (starSoundUrl),
+]);
+const blopSounds = [blop1, blop2, blop3];
 
 const circles = Array.from ({length: 3}, (_, i) => ({
   x: circleRadius +
@@ -16,11 +32,21 @@ const circles = Array.from ({length: 3}, (_, i) => ({
 }));
 
 let draggableCircleColor = 'hsl(200, 100%, 50%)';
+const placedCircleColors = [
+  'hsl(0, 100%, 50%)', // haut
+  'hsl(181, 100%, 50%)', // milieu
+  'hsl(264, 100%, 50%)', // bas
+];
 let dropTargets = [];
 let draggingCircle = null;
 let dragOffsetX = 0;
 let dragOffsetY = 0;
 let curveAnimationProgress = 0;
+let starsStarted = false;
+let starsFinished = false;
+let starsElapsed = 0;
+let zeldaSoundInstance = null;
+let zeldaVolume = 0;
 
 function getFullColor (value) {
   var fromH = 200;
@@ -92,7 +118,9 @@ function draw (deltaTime) {
   for (const circle of circles) {
     ctx.beginPath ();
     ctx.arc (circle.x, circle.y, circleRadius, 0, 2 * Math.PI);
-    ctx.fillStyle = draggableCircleColor;
+    ctx.fillStyle = circle.targetIndex === null
+      ? draggableCircleColor
+      : placedCircleColors[circle.targetIndex];
     ctx.fill ();
   }
 
@@ -110,8 +138,36 @@ function draw (deltaTime) {
     const secondCurveProgress = Math.max (curveAnimationProgress * 2 - 1, 0);
     drawBezierCurve (bezierCurve1, 0, firstCurveProgress);
     drawBezierCurve (bezierCurve2, 180, secondCurveProgress);
+    if (curveAnimationProgress >= 1) {
+      if (!starsStarted) {
+        starsStarted = true;
+        starSound.play ();
+      }
+    }
   } else {
     curveAnimationProgress = 0;
+  }
+
+  const shouldPlayZeldaSound = allTargetsFilled && curveAnimationProgress < 1;
+  if (shouldPlayZeldaSound && !zeldaSoundInstance) {
+    zeldaSoundInstance = zeldaSound.play ({volume: zeldaVolume});
+  }
+  if (shouldPlayZeldaSound) {
+    zeldaVolume = Math.min (1, zeldaVolume + deltaTime / zeldaFadeInDuration);
+  } else {
+    zeldaVolume = Math.max (0, zeldaVolume - deltaTime / zeldaFadeOutDuration);
+  }
+  if (zeldaSoundInstance) {
+    zeldaSoundInstance.setVolume (zeldaVolume);
+    if (!shouldPlayZeldaSound && zeldaVolume === 0) {
+      zeldaSoundInstance.stop ();
+      zeldaSoundInstance = null;
+    }
+  }
+
+  if (starsStarted && !starsFinished) {
+    starsElapsed += deltaTime;
+    starsFinished = !littleStar (ctx, starsElapsed);
   }
 }
 
@@ -159,8 +215,11 @@ document.addEventListener ('mouseup', () => {
     draggingCircle.x = dropTargets[targetIndex].x;
     draggingCircle.y = dropTargets[targetIndex].y;
     draggingCircle.targetIndex = targetIndex;
+    blopSounds[Math.floor (Math.random () * blopSounds.length)].play ();
   }
   draggingCircle = null;
 });
+
+
 
 run (draw);

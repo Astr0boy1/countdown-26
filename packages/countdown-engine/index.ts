@@ -5,7 +5,7 @@ import { createInput } from "./input.ts"
 import { createLoop, type Loop } from "./loop.ts"
 import { createIframeClient } from "./iframeClient.ts"
 import * as math from "./math.ts"
-export { littleStar, type LittleStarOptions } from "./littleStar.ts"
+export { littleStar, type LittleStarOptions } from "../../sketches/Filipe-num0/littleStar.ts"
 
 /** Called every frame with the time since the last frame, in seconds */
 export type UpdateFunction = (deltaTime: number) => void
