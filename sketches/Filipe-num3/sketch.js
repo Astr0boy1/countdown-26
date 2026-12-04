@@ -13,6 +13,7 @@ const circleRadius = 200;
 const curveAnimationDuration = 1.8;
 const zeldaFadeInDuration = 0.35;
 const zeldaFadeOutDuration = 0.5;
+const soundEndDelay = 0.01;
 
 const [blop1, blop2, blop3, zeldaSound, starSound] = await Promise.all ([
   audio.load (blop1Url),
@@ -47,6 +48,11 @@ let starsFinished = false;
 let starsElapsed = 0;
 let zeldaSoundInstance = null;
 let zeldaVolume = 0;
+let circlesErasing = false;
+let circlesEraseElapsed = 0;
+let curvesErasing = false;
+let soundEndElapsed = 0;
+let sequenceFinished = false;
 
 function getFullColor (value) {
   var fromH = 200;
@@ -111,6 +117,36 @@ function draw (deltaTime) {
   };
 
   dropTargets = [bezierCurve1.p0, sharedPoint, bezierCurve2.p1];
+  const allTargetsFilled = dropTargets.every ((_, i) =>
+    circles.some (circle => circle.targetIndex === i)
+  );
+
+  if (circlesErasing && !curvesErasing) {
+    circlesEraseElapsed = Math.min (
+      curveAnimationDuration,
+      circlesEraseElapsed + deltaTime
+    );
+    if (circlesEraseElapsed >= curveAnimationDuration) curvesErasing = true;
+  }
+
+  if (curvesErasing) {
+    curveAnimationProgress = Math.max (
+      0,
+      curveAnimationProgress - deltaTime / curveAnimationDuration
+    );
+  } else if (!circlesErasing && allTargetsFilled) {
+    curveAnimationProgress = Math.min (
+      1,
+      curveAnimationProgress + deltaTime / curveAnimationDuration
+    );
+  } else if (!circlesErasing) {
+    curveAnimationProgress = 0;
+  }
+
+  ctx.save ();
+  ctx.globalAlpha = circlesErasing
+    ? 1 - circlesEraseElapsed / curveAnimationDuration
+    : 1;
   drawPoint (bezierCurve1.p0);
   drawPoint (sharedPoint);
   drawPoint (bezierCurve2.p1);
@@ -123,32 +159,24 @@ function draw (deltaTime) {
       : placedCircleColors[circle.targetIndex];
     ctx.fill ();
   }
+  ctx.restore ();
 
-  const allTargetsFilled = dropTargets.every ((_, i) =>
-    circles.some (circle => circle.targetIndex === i)
-  );
-  if (allTargetsFilled) {
-    curveAnimationProgress = Math.min (
-      1,
-      curveAnimationProgress + deltaTime / curveAnimationDuration
-    );
+  if (curveAnimationProgress > 0) {
     ctx.lineWidth = 400;
     ctx.lineCap = 'round';
     const firstCurveProgress = Math.min (curveAnimationProgress * 2, 1);
     const secondCurveProgress = Math.max (curveAnimationProgress * 2 - 1, 0);
     drawBezierCurve (bezierCurve1, 0, firstCurveProgress);
     drawBezierCurve (bezierCurve2, 180, secondCurveProgress);
-    if (curveAnimationProgress >= 1) {
-      if (!starsStarted) {
-        starsStarted = true;
-        starSound.play ();
-      }
-    }
-  } else {
-    curveAnimationProgress = 0;
   }
 
-  const shouldPlayZeldaSound = allTargetsFilled && curveAnimationProgress < 1;
+  if (curveAnimationProgress >= 1 && !starsStarted) {
+    starsStarted = true;
+    starSound.play ();
+  }
+
+  const shouldPlayZeldaSound =
+    allTargetsFilled && !curvesErasing && curveAnimationProgress < 1;
   if (shouldPlayZeldaSound && !zeldaSoundInstance) {
     zeldaSoundInstance = zeldaSound.play ({volume: zeldaVolume});
   }
@@ -169,6 +197,24 @@ function draw (deltaTime) {
     starsElapsed += deltaTime;
     starsFinished = !littleStar (ctx, starsElapsed);
   }
+
+  if (starsStarted && !circlesErasing && !curvesErasing) {
+    const anySoundPlaying =
+      zeldaSound.isPlaying() ||
+      starSound.isPlaying() ||
+      blopSounds.some (sound => sound.isPlaying());
+    if (anySoundPlaying) {
+      soundEndElapsed = 0;
+    } else {
+      soundEndElapsed += deltaTime;
+      if (soundEndElapsed >= soundEndDelay) circlesErasing = true;
+    }
+  }
+
+  if (curvesErasing && curveAnimationProgress <= 0 && !sequenceFinished) {
+    sequenceFinished = true;
+    finish ();
+  }
 }
 
 function getCanvasPosition (event) {
@@ -180,6 +226,7 @@ function getCanvasPosition (event) {
 }
 
 document.addEventListener ('mousedown', event => {
+  if (starsStarted || curvesErasing || sequenceFinished) return;
   const mouse = getCanvasPosition (event);
   draggingCircle =
     [...circles]
@@ -219,7 +266,6 @@ document.addEventListener ('mouseup', () => {
   }
   draggingCircle = null;
 });
-
 
 
 run (draw);

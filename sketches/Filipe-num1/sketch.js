@@ -1,6 +1,11 @@
 import {createEngine, littleStar} from 'countdown-engine';
+import blop1Url from '../son_countdown_FIlipe/Blop1.mp4?url';
+import blop2Url from '../son_countdown_FIlipe/Blop2.mp4?url';
+import blop3Url from '../son_countdown_FIlipe/Blop3.mp4?url';
+import zeldaSoundUrl from '../son_countdown_FIlipe/ZeldaSound.mp3?url';
+import starSoundUrl from '../son_countdown_FIlipe/starSound.wav?url';
 
-const {renderer, input, math, run, finish} = createEngine ();
+const {renderer, input, math, run, finish, audio} = createEngine ();
 const {ctx, canvas} = renderer;
 const files = [
   {src: 'Frame8.svg', movable: true},
@@ -17,6 +22,16 @@ const files = [
 const GRAVITY = 0.2;
 const petals = [];
 
+const [blop1, blop2, blop3, zeldaSound, starSound] = await Promise.all ([
+  audio.load (blop1Url),
+  audio.load (blop2Url),
+  audio.load (blop3Url),
+  audio.load (zeldaSoundUrl),
+  audio.load (starSoundUrl),
+]);
+const blopSounds = [blop1, blop2, blop3];
+
+let starsStarted = false;
 let starsElapsed = 0;
 let starsFinished = false;
 
@@ -106,6 +121,7 @@ function loop (dt) {
         petal.offsetX = inputPoint.x - petal.x;
         petal.offsetY = inputPoint.y - petal.y;
         petal.isDragged = true;
+        blopSounds[Math.floor (Math.random () * blopSounds.length)].play ();
         petal.vx = 0;
         petal.vy = 0;
         petal.rotationSpeed = 0;
@@ -171,6 +187,11 @@ function loop (dt) {
       petal => !petal.movable || petal.y > canvas.height + petalLength
     )
   ) {
+    if (!starsStarted) {
+      starsStarted = true;
+      zeldaSound.play ();
+      starSound.play ();
+    }
     starsElapsed += dt;
     starsFinished = !littleStar (ctx, starsElapsed);
   }
