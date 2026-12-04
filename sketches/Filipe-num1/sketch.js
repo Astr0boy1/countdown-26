@@ -34,6 +34,7 @@ const blopSounds = [blop1, blop2, blop3];
 let starsStarted = false;
 let starsElapsed = 0;
 let starsFinished = false;
+let remainingPetalsStarted = false;
 
 function distanceToLineSegment (point, start, end) {
   const segmentX = end.x - start.x;
@@ -196,7 +197,25 @@ function loop (dt) {
     starsFinished = !littleStar (ctx, starsElapsed);
   }
 
-  if (starsFinished) {
+  if (
+    starsStarted &&
+    !remainingPetalsStarted &&
+    !zeldaSound.isPlaying () &&
+    !starSound.isPlaying ()
+  ) {
+    remainingPetalsStarted = true;
+    for (const petal of petals) {
+      if (petal.y <= canvas.height + petalLength) {
+        petal.falling = true;
+      }
+    }
+  }
+
+  if (
+    starsFinished &&
+    remainingPetalsStarted &&
+    petals.every (petal => petal.y > canvas.height + petalLength)
+  ) {
     finish ();
   }
 }

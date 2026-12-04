@@ -1,11 +1,44 @@
 import {createEngine, littleStar} from 'countdown-engine';
+import blop1Url from '../son_countdown_FIlipe/Blop1.mp4?url';
+import blop2Url from '../son_countdown_FIlipe/Blop2.mp4?url';
+import blop3Url from '../son_countdown_FIlipe/Blop3.mp4?url';
+import zeldaSoundUrl from '../son_countdown_FIlipe/ZeldaSound.mp3?url';
+import starSoundUrl from '../son_countdown_FIlipe/starSound.wav?url';
 
-const {renderer, run, pixelRatio} = createEngine ();
+const {renderer, run, pixelRatio, audio} = createEngine ();
 const {ctx, canvas} = renderer;
 
 const circleCount = 256;
 const mouseDistancePerCircle = 24 * pixelRatio;
 const arrivalDuration = 0.7;
+const circleFallStagger = 0.015;
+const circleFallGravity = 1600 * pixelRatio;
+
+const [zeldaSound, starSound] = await Promise.all ([
+  audio.load (zeldaSoundUrl),
+  audio.load (starSoundUrl),
+]);
+const blopSounds = [blop1Url, blop2Url, blop3Url].map (src => {
+  const sound = new Audio (src);
+  sound.preload = 'auto';
+  return sound;
+});
+const activeBlopSounds = new Set ();
+
+function playRandomBlop () {
+  const source = blopSounds[Math.floor (Math.random () * blopSounds.length)];
+  const sound = source.cloneNode ();
+  activeBlopSounds.add (sound);
+  sound.addEventListener (
+    'ended',
+    () => activeBlopSounds.delete (sound),
+    {once: true}
+  );
+  sound.play ().catch (error => {
+    activeBlopSounds.delete (sound);
+    console.error ('Could not play Blop sound:', error);
+  });
+}
 
 let circles = [];
 let visibleCount = 0;
@@ -18,6 +51,8 @@ let circleRadius = 0;
 let starsStarted = false;
 let starsFinished = false;
 let starsElapsed = 0;
+let circlesFallStarted = false;
+let circlesFallElapsed = 0;
 
 function getFullColor (value) {
   var fromH = 200;
@@ -140,6 +175,12 @@ function updateGeometry () {
     ),
     progress: 0,
   }));
+
+  [...circles]
+    .sort ((a, b) => b.target.y - a.target.y)
+    .forEach ((circle, index) => {
+      circle.fallDelay = index * circleFallStagger;
+    });
 }
 
 function draw (deltaTime) {
@@ -161,6 +202,7 @@ function draw (deltaTime) {
       while (spawnProgress >= 1 && visibleCount < circleCount) {
         visibleCount++;
         spawnProgress--;
+        playRandomBlop ();
       }
 
       if (visibleCount === circleCount) spawnProgress = 0;
@@ -178,13 +220,19 @@ function draw (deltaTime) {
     const easedProgress = 1 - Math.pow (1 - circle.progress, 3);
     const x =
       circle.start.x + (circle.target.x - circle.start.x) * easedProgress;
-    const y =
+    const arrivalY =
       circle.start.y + (circle.target.y - circle.start.y) * easedProgress;
+    const fallTime = circlesFallStarted
+      ? Math.max (0, circlesFallElapsed - circle.fallDelay)
+      : 0;
+    const y = arrivalY + 0.5 * circleFallGravity * fallTime * fallTime;
 
-    ctx.beginPath ();
-    ctx.arc (x, y, circleRadius, 0, Math.PI * 2);
-    ctx.fillStyle = 'hsl(' + 20 + (circleCount + i * 0.95) + ', 100%, 50%)';
-    ctx.fill ();
+    if (y - circleRadius <= canvas.height) {
+      ctx.beginPath ();
+      ctx.arc (x, y, circleRadius, 0, Math.PI * 2);
+      ctx.fillStyle = 'hsl(' + 20 + (circleCount + i * 0.95) + ', 100%, 50%)';
+      ctx.fill ();
+    }
   }
 
   if (
@@ -193,11 +241,27 @@ function draw (deltaTime) {
     circles.every (circle => circle.progress >= 1)
   ) {
     starsStarted = true;
+    zeldaSound.play ();
+    starSound.play ();
   }
 
   if (starsStarted && !starsFinished) {
     starsElapsed += deltaTime;
     starsFinished = !littleStar (ctx, starsElapsed);
+  }
+
+  if (
+    starsStarted &&
+    !circlesFallStarted &&
+    !zeldaSound.isPlaying () &&
+    !starSound.isPlaying () &&
+    activeBlopSounds.size === 0
+  ) {
+    circlesFallStarted = true;
+  }
+
+  if (circlesFallStarted) {
+    circlesFallElapsed += frameTime;
   }
 }
 

@@ -60,6 +60,11 @@ function getFullColor (value) {
 
 function draw (dt) {
   ctx.clearRect (0, 0, canvas.width, canvas.height);
+  if (cleanupPhase === 'done') {
+    finish ();
+    return;
+  }
+
   ctx.save ();
   ctx.globalAlpha = grayPathOpacity;
   ctx.beginPath ();
