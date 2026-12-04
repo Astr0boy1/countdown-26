@@ -1,20 +1,22 @@
-import {createEngine, littleStar} from 'countdown-engine';
+import {createEngine} from 'countdown-engine';
+import {littleStar} from '../Filipe-num0/littleStar';
 import {cubicPoint} from './bezier';
 import {
   computeDistances,
   pointAtDistance,
   closestPointOnLine,
 } from './polyline';
-import blop1Url from '../son_countdown_FIlipe/Blop1.mp4?url';
-import blop2Url from '../son_countdown_FIlipe/Blop2.mp4?url';
-import blop3Url from '../son_countdown_FIlipe/Blop3.mp4?url';
+import blop1Url from '../son_countdown_FIlipe/Blop1.wav?url';
+import blop2Url from '../son_countdown_FIlipe/Blop2.wav?url';
+import blop3Url from '../son_countdown_FIlipe/Blop3.wav?url';
 import zeldaSoundUrl from '../son_countdown_FIlipe/ZeldaSound.mp3?url';
 import starSoundUrl from '../son_countdown_FIlipe/starSound.wav?url';
 
-const {renderer, input, math, run, finish, audio} = createEngine ();
+const {renderer, input, math, run, finish, audio, pixelRatio} = createEngine ();
 const {ctx, canvas} = renderer;
 const grayPathFadeDuration = 0.5;
 const circleReturnDuration = 1;
+const referenceSize = 900;
 
 const [blop1, blop2, blop3, zeldaSound, starSound] = await Promise.all ([
   audio.load (blop1Url),
@@ -37,6 +39,9 @@ let grayPathFadeElapsed = 0;
 let grayPathOpacity = 1;
 let circleReturnElapsed = 0;
 let circleReturnStartPosition = 0;
+let layoutWidth = canvas.width / pixelRatio;
+let layoutHeight = canvas.height / pixelRatio;
+let layoutScale = Math.min (layoutWidth, layoutHeight) / referenceSize;
 
 function getFullColor (value) {
   var fromH = 200;
@@ -59,43 +64,63 @@ function getFullColor (value) {
 }
 
 function draw (dt) {
-  ctx.clearRect (0, 0, canvas.width, canvas.height);
+  updateLayout ();
+  ctx.setTransform (pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.clearRect (0, 0, layoutWidth, layoutHeight);
   if (cleanupPhase === 'done') {
     finish ();
+    if (window.self === window.top) {
+      window.location.assign ('../Filipe-num1/');
+    }
     return;
   }
+
+  const scale = layoutScale;
+  const centerX = layoutWidth / 2;
+  const centerY = layoutHeight / 2;
+  const curveStart = {
+    x: centerX - 150 * scale,
+    y: centerY + 225 * scale,
+  };
+  const curveEnd = {
+    x: centerX - 175 * scale,
+    y: centerY - 125 * scale,
+  };
+  const bezierCurve = {
+    p0: curveStart,
+    c0: {x: centerX + 350 * scale, y: centerY + 25 * scale},
+    c1: {x: centerX + 75 * scale, y: centerY - 425 * scale},
+    p1: curveEnd,
+  };
+  const lineEnd = {
+    x: centerX + 200 * scale,
+    y: centerY + 225 * scale,
+  };
 
   ctx.save ();
   ctx.globalAlpha = grayPathOpacity;
   ctx.beginPath ();
   ctx.lineCap = 'round';
-  ctx.lineWidth = 400;
+  ctx.lineWidth = 200 * scale;
   ctx.strokeStyle = 'rgb(246, 246, 249)';
-  ctx.moveTo (window.innerWidth - 345, window.innerHeight - 255);
+  ctx.moveTo (curveEnd.x, curveEnd.y);
   ctx.bezierCurveTo (
-    window.innerWidth + 150,
-    window.innerHeight - 850,
-    window.innerWidth + 700,
-    window.innerHeight + 50,
-    window.innerWidth - 300,
-    window.innerHeight + 450
+    bezierCurve.c1.x,
+    bezierCurve.c1.y,
+    bezierCurve.c0.x,
+    bezierCurve.c0.y,
+    curveStart.x,
+    curveStart.y
   );
-  ctx.moveTo (window.innerWidth - 300, window.innerHeight + 450);
-  ctx.lineTo (window.innerWidth + 400, window.innerHeight + 450);
+  ctx.moveTo (curveStart.x, curveStart.y);
+  ctx.lineTo (lineEnd.x, lineEnd.y);
   ctx.stroke ();
   ctx.restore ();
 
   points = [
-    {x: window.innerWidth + 400, y: window.innerHeight + 450},
-    {x: window.innerWidth - 300, y: window.innerHeight + 450},
+    lineEnd,
+    curveStart,
   ];
-
-  const bezierCurve = {
-    p0: {x: window.innerWidth - 300, y: window.innerHeight + 450},
-    c0: {x: window.innerWidth + 700, y: window.innerHeight + 50},
-    c1: {x: window.innerWidth + 150, y: window.innerHeight - 850},
-    p1: {x: window.innerWidth - 350, y: window.innerHeight - 250},
-  };
 
   const numBezierPoints = 100;
   for (let i = 0; i <= numBezierPoints; i++) {
@@ -109,12 +134,14 @@ function draw (dt) {
   const endDistance = distances[distances.length - 1];
 
   if (cleanupPhase !== 'done') {
-    const numPoints = Math.floor (currentPos / 10);
+    const pointSpacing = 5 * scale;
+    const pointRadius = 100 * scale;
+    const numPoints = Math.floor (currentPos / pointSpacing);
     for (let i = 0; i <= numPoints; i++) {
-      const pointOnLine = i * 10;
+      const pointOnLine = i * pointSpacing;
       const pos = pointAtDistance (points, distances, pointOnLine);
       ctx.beginPath ();
-      ctx.arc (pos.x, pos.y, 200, 0, 2 * Math.PI);
+      ctx.arc (pos.x, pos.y, pointRadius, 0, 2 * Math.PI);
       // incrementation de 4 par 4 pour changer la hue
       ctx.fillStyle = 'hsl(' + 16 + i * 0.75 + ', 100%, 50%)';
       ctx.fill ();
@@ -122,7 +149,7 @@ function draw (dt) {
 
     const circlePoint = pointAtDistance (points, distances, currentPos);
     ctx.beginPath ();
-    ctx.arc (circlePoint.x, circlePoint.y, 200, 0, 2 * Math.PI);
+    ctx.arc (circlePoint.x, circlePoint.y, pointRadius, 0, 2 * Math.PI);
     ctx.fillStyle = 'rgb(255,0,0)';
     ctx.fill ();
   }
@@ -135,7 +162,13 @@ function draw (dt) {
 
   if (starsStarted && !starsFinished) {
     starsElapsed += dt;
-    starsFinished = !littleStar (ctx, starsElapsed);
+    starsFinished = !littleStar (ctx, starsElapsed, {
+      x: centerX,
+      y: centerY,
+      radiusX: layoutWidth * 0.18,
+      radiusY: layoutHeight * 0.22,
+      size: 65 * scale,
+    });
   }
 
   if (starsFinished && cleanupPhase === 'idle') {
@@ -162,6 +195,20 @@ function draw (dt) {
   }
 }
 
+function updateLayout () {
+  const width = canvas.width / pixelRatio;
+  const height = canvas.height / pixelRatio;
+  if (width === layoutWidth && height === layoutHeight) return;
+
+  const nextScale = Math.min (width, height) / referenceSize;
+  const scaleRatio = nextScale / layoutScale;
+  currentPos *= scaleRatio;
+  circleReturnStartPosition *= scaleRatio;
+  layoutWidth = width;
+  layoutHeight = height;
+  layoutScale = nextScale;
+}
+
 function updateCurrentPos (x, y) {
   const closest = closestPointOnLine (points, x, y);
   const segmentLength = distances[closest.index + 1] - distances[closest.index];
@@ -171,8 +218,8 @@ function updateCurrentPos (x, y) {
 function getCanvasPosition (event) {
   const rect = canvas.getBoundingClientRect ();
   return {
-    x: (event.clientX - rect.left) * canvas.width / rect.width,
-    y: (event.clientY - rect.top) * canvas.height / rect.height,
+    x: (event.clientX - rect.left) * layoutWidth / rect.width,
+    y: (event.clientY - rect.top) * layoutHeight / rect.height,
   };
 }
 
@@ -182,7 +229,8 @@ document.addEventListener ('mousedown', event => {
   const mouse = getCanvasPosition (event);
   const circlePoint = pointAtDistance (points, distances, currentPos);
   isDragging =
-    Math.hypot (mouse.x - circlePoint.x, mouse.y - circlePoint.y) <= 200;
+    Math.hypot (mouse.x - circlePoint.x, mouse.y - circlePoint.y) <=
+    100 * layoutScale;
   if (isDragging) {
     blopSounds[Math.floor (Math.random () * blopSounds.length)].play ();
   }

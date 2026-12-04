@@ -1,19 +1,19 @@
-import {createEngine, littleStar} from 'countdown-engine';
+import {createEngine} from 'countdown-engine';
+import {littleStar} from '../Filipe-num0/littleStar';
 import {cubicPoint} from '../Filipe-num2/bezier';
-import blop1Url from '../son_countdown_FIlipe/Blop1.mp4?url';
-import blop2Url from '../son_countdown_FIlipe/Blop2.mp4?url';
-import blop3Url from '../son_countdown_FIlipe/Blop3.mp4?url';
+import blop1Url from '../son_countdown_FIlipe/Blop1.wav?url';
+import blop2Url from '../son_countdown_FIlipe/Blop2.wav?url';
+import blop3Url from '../son_countdown_FIlipe/Blop3.wav?url';
 import zeldaSoundUrl from '../son_countdown_FIlipe/ZeldaSound.mp3?url';
 import starSoundUrl from '../son_countdown_FIlipe/starSound.wav?url';
 
-const {renderer, run, finish, audio} = createEngine ();
+const {renderer, run, finish, audio, pixelRatio} = createEngine ();
 const {ctx, canvas} = renderer;
-const pointRadius = 200;
-const circleRadius = 200;
 const curveAnimationDuration = 1.8;
 const zeldaFadeInDuration = 0.35;
 const zeldaFadeOutDuration = 0.5;
 const soundEndDelay = 0.01;
+const referenceSize = 900;
 
 const [blop1, blop2, blop3, zeldaSound, starSound] = await Promise.all ([
   audio.load (blop1Url),
@@ -24,11 +24,47 @@ const [blop1, blop2, blop3, zeldaSound, starSound] = await Promise.all ([
 ]);
 const blopSounds = [blop1, blop2, blop3];
 
+function createLayout (width, height) {
+  const scale = Math.min (width, height) / referenceSize;
+  const centerX = width / 2;
+  const centerY = height / 2;
+  const sharedPoint = {x: centerX, y: centerY};
+  const bezierCurve1 = {
+    p0: {x: centerX - 225 * scale, y: centerY - 200 * scale},
+    c0: {x: centerX + 25 * scale, y: centerY - 375 * scale},
+    c1: {x: centerX + 300 * scale, y: centerY - 175 * scale},
+    p1: sharedPoint,
+  };
+  const bezierCurve2 = {
+    p0: sharedPoint,
+    c0: {x: centerX + 401 * scale, y: centerY + 301.5 * scale},
+    c1: {x: centerX + 26.5 * scale, y: centerY + 402.5 * scale},
+    p1: {x: centerX - 255 * scale, y: centerY + 230 * scale},
+  };
+
+  return {
+    width,
+    height,
+    scale,
+    circleRadius: 100 * scale,
+    pointRadius: 100 * scale,
+    lineWidth: 200 * scale,
+    bezierCurve1,
+    bezierCurve2,
+    targets: [bezierCurve1.p0, sharedPoint, bezierCurve2.p1],
+  };
+}
+
+let layoutWidth = canvas.width / pixelRatio;
+let layoutHeight = canvas.height / pixelRatio;
+let layout = createLayout (layoutWidth, layoutHeight);
+let dropTargets = layout.targets;
+
 const circles = Array.from ({length: 3}, (_, i) => ({
-  x: circleRadius +
-    Math.random () * Math.max (canvas.width - circleRadius * 2, 0),
-  y: circleRadius +
-    Math.random () * Math.max (canvas.height - circleRadius * 2, 0),
+  x: layout.circleRadius +
+    Math.random () * Math.max (layout.width - layout.circleRadius * 2, 0),
+  y: layout.circleRadius +
+    Math.random () * Math.max (layout.height - layout.circleRadius * 2, 0),
   targetIndex: null,
 }));
 
@@ -38,7 +74,6 @@ const placedCircleColors = [
   'hsl(181, 100%, 50%)', // milieu
   'hsl(264, 100%, 50%)', // bas
 ];
-let dropTargets = [];
 let draggingCircle = null;
 let dragOffsetX = 0;
 let dragOffsetY = 0;
@@ -92,31 +127,54 @@ function drawBezierCurve (curve, startHue, progress) {
   }
 }
 
-function drawPoint (point) {
+function drawPoint (point, radius) {
   ctx.beginPath ();
-  ctx.arc (point.x, point.y, 200, 0, 2 * Math.PI);
+  ctx.arc (point.x, point.y, radius, 0, 2 * Math.PI);
   ctx.fillStyle = 'rgb(234, 242, 246)';
   ctx.fill ();
 }
 
+function updateLayout () {
+  const width = canvas.width / pixelRatio;
+  const height = canvas.height / pixelRatio;
+  if (width === layoutWidth && height === layoutHeight) return;
+
+  const nextLayout = createLayout (width, height);
+  const scaleX = width / layoutWidth;
+  const scaleY = height / layoutHeight;
+
+  for (const circle of circles) {
+    if (circle.targetIndex === null) {
+      circle.x = Math.min (
+        width - nextLayout.circleRadius,
+        Math.max (nextLayout.circleRadius, circle.x * scaleX)
+      );
+      circle.y = Math.min (
+        height - nextLayout.circleRadius,
+        Math.max (nextLayout.circleRadius, circle.y * scaleY)
+      );
+    } else {
+      const target = nextLayout.targets[circle.targetIndex];
+      circle.x = target.x;
+      circle.y = target.y;
+    }
+  }
+
+  dragOffsetX *= scaleX;
+  dragOffsetY *= scaleY;
+  layoutWidth = width;
+  layoutHeight = height;
+  layout = nextLayout;
+  dropTargets = layout.targets;
+}
+
 function draw (deltaTime) {
-  ctx.clearRect (0, 0, canvas.width, canvas.height);
+  updateLayout ();
+  ctx.setTransform (pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.clearRect (0, 0, layout.width, layout.height);
 
-  const sharedPoint = {x: window.innerWidth, y: window.innerHeight};
-  const bezierCurve1 = {
-    p0: {x: window.innerWidth - 450, y: window.innerHeight - 400},
-    c0: {x: window.innerWidth + 50, y: window.innerHeight - 750},
-    c1: {x: window.innerWidth + 600, y: window.innerHeight - 350},
-    p1: sharedPoint,
-  };
-  const bezierCurve2 = {
-    p0: sharedPoint,
-    c0: {x: window.innerWidth + 802, y: window.innerHeight + 603},
-    c1: {x: window.innerWidth + 53, y: window.innerHeight + 805},
-    p1: {x: window.innerWidth - 510, y: window.innerHeight + 460},
-  };
-
-  dropTargets = [bezierCurve1.p0, sharedPoint, bezierCurve2.p1];
+  const {bezierCurve1, bezierCurve2} = layout;
+  dropTargets = layout.targets;
   const allTargetsFilled = dropTargets.every ((_, i) =>
     circles.some (circle => circle.targetIndex === i)
   );
@@ -147,13 +205,13 @@ function draw (deltaTime) {
   ctx.globalAlpha = circlesErasing
     ? 1 - circlesEraseElapsed / curveAnimationDuration
     : 1;
-  drawPoint (bezierCurve1.p0);
-  drawPoint (sharedPoint);
-  drawPoint (bezierCurve2.p1);
+  for (const target of dropTargets) {
+    drawPoint (target, layout.pointRadius);
+  }
 
   for (const circle of circles) {
     ctx.beginPath ();
-    ctx.arc (circle.x, circle.y, circleRadius, 0, 2 * Math.PI);
+    ctx.arc (circle.x, circle.y, layout.circleRadius, 0, 2 * Math.PI);
     ctx.fillStyle = circle.targetIndex === null
       ? draggableCircleColor
       : placedCircleColors[circle.targetIndex];
@@ -162,7 +220,7 @@ function draw (deltaTime) {
   ctx.restore ();
 
   if (curveAnimationProgress > 0) {
-    ctx.lineWidth = 400;
+    ctx.lineWidth = layout.lineWidth;
     ctx.lineCap = 'round';
     const firstCurveProgress = Math.min (curveAnimationProgress * 2, 1);
     const secondCurveProgress = Math.max (curveAnimationProgress * 2 - 1, 0);
@@ -195,7 +253,13 @@ function draw (deltaTime) {
 
   if (starsStarted && !starsFinished) {
     starsElapsed += deltaTime;
-    starsFinished = !littleStar (ctx, starsElapsed);
+    starsFinished = !littleStar (ctx, starsElapsed, {
+      x: layout.width / 2,
+      y: layout.height / 2,
+      radiusX: layout.width * 0.18,
+      radiusY: layout.height * 0.22,
+      size: 65 * layout.scale,
+    });
   }
 
   if (starsStarted && !circlesErasing && !curvesErasing) {
@@ -210,18 +274,21 @@ function draw (deltaTime) {
       if (soundEndElapsed >= soundEndDelay) circlesErasing = true;
     }
   }
-
+//sensé passer a la page suivant apres la fin de l'animation 
   if (curvesErasing && curveAnimationProgress <= 0 && !sequenceFinished) {
     sequenceFinished = true;
     finish ();
+    if (window.self === window.top) {
+      window.location.assign ('../Filipe-num2/');
+    }
   }
 }
 
 function getCanvasPosition (event) {
   const rect = canvas.getBoundingClientRect ();
   return {
-    x: (event.clientX - rect.left) * canvas.width / rect.width,
-    y: (event.clientY - rect.top) * canvas.height / rect.height,
+    x: (event.clientX - rect.left) * layout.width / rect.width,
+    y: (event.clientY - rect.top) * layout.height / rect.height,
   };
 }
 
@@ -233,7 +300,8 @@ document.addEventListener ('mousedown', event => {
       .reverse ()
       .find (
         circle =>
-          Math.hypot (mouse.x - circle.x, mouse.y - circle.y) <= circleRadius
+          Math.hypot (mouse.x - circle.x, mouse.y - circle.y) <=
+          layout.circleRadius
       ) || null;
   if (!draggingCircle) return;
   if (draggingCircle.targetIndex !== null) draggingCircle.targetIndex = null;
@@ -256,7 +324,7 @@ document.addEventListener ('mouseup', () => {
         circle => circle !== draggingCircle && circle.targetIndex === i
       ) &&
       Math.hypot (draggingCircle.x - point.x, draggingCircle.y - point.y) <=
-        pointRadius
+        layout.pointRadius
   );
   if (targetIndex !== -1) {
     draggingCircle.x = dropTargets[targetIndex].x;
@@ -266,6 +334,7 @@ document.addEventListener ('mouseup', () => {
   }
   draggingCircle = null;
 });
+
 
 
 run (draw);

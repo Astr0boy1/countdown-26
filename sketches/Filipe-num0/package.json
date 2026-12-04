@@ -3,7 +3,7 @@
   "sequence": {
     "content": "0",
     "author": "Filipe Alves",
-    "disabled": true
+    "disabled": false
   },
   "scripts": {
     "dev": "npm --prefix ../.. run dev"

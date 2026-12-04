@@ -1,7 +1,8 @@
-import {createEngine, littleStar} from 'countdown-engine';
-import blop1Url from '../son_countdown_FIlipe/Blop1.mp4?url';
-import blop2Url from '../son_countdown_FIlipe/Blop2.mp4?url';
-import blop3Url from '../son_countdown_FIlipe/Blop3.mp4?url';
+import {createEngine} from 'countdown-engine';
+import {littleStar} from './littleStar';
+import blop1Url from '../son_countdown_FIlipe/Blop1.wav?url';
+import blop2Url from '../son_countdown_FIlipe/Blop2.wav?url';
+import blop3Url from '../son_countdown_FIlipe/Blop3.wav?url';
 import zeldaSoundUrl from '../son_countdown_FIlipe/ZeldaSound.mp3?url';
 import starSoundUrl from '../son_countdown_FIlipe/starSound.wav?url';
 
